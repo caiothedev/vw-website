@@ -24,7 +24,7 @@ const organization = {
                 url: "https://caiothedev.com",
             },
             sameAs: [
-                "https://github.com/caiovisuals/vw-website",
+                "https://github.com/caiothedev/vw-website",
                 "https://caiothedev.com",
             ],
         },

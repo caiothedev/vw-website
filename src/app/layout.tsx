@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     applicationName: "Volkswagen Brasil",
     keywords: [
         "volkswagen", "volks", "volkswagen brasil",
-        "caiothedev"
+        "vw", "cars", "caiothedev"
     ],
     openGraph: {
         type: "website",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
         description: "Conheça os carros Volkswagen do Brasil e encontre o modelo ideal para você.",
         images: [
             {
-                url: "/assets/ogimage.png",
+                url: "/assets/og-image.png",
                 width: 1200,
                 height: 630,
                 alt: "Volkswagen do Brasil",
@@ -42,8 +42,8 @@ export const metadata: Metadata = {
     twitter: {
         card: "summary_large_image",
         title: "Volkswagen do Brasil | Carros, SUVs, Picapes e Elétricos",
-        description: "Conheça os carros Volkswagen do Brasil e encontre o modelo ideal para você.",
-        images: ["/assets/ogimage.png"],
+        description: "Conheça os carros Volkswagen do Brasil e encontre o modelo ideal para você. A gente sonha porque confia!",
+        images: ["/assets/og-image.png"],
         site: "@caioba2007",
     },
     robots: {
