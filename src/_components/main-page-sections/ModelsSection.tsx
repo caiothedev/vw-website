@@ -51,7 +51,7 @@ export default function ModelsSection() {
                 <h2 className="text-center text-2xl sm:text-3xl md:text-4xl vw-font">Encontre o seu <span className="font-semibold">Volkswagen</span></h2>
                 <p className="text-center text-sm sm:text-base md:text-lg leading-tight">Conheça os modelos recomendados, em destaque, veículos elétricos ou explore todos para escolher o seu Volkswagen que mais combine com você.</p>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 w-full min-w-0">
                 <h2 className="text-center text-xl sm:text-2xl md:text-3xl vw-font font-semibold">Modelos Recomendados</h2>
                 <div className="relative flex flex-col gap-4 w-full">
                     <div className="flex flex-row items-center justify-between gap-2">

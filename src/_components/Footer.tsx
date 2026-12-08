@@ -86,8 +86,8 @@ export default function Footer() {
                 </div>
             </div>
             <div className="w-full h-0.5 bg-[var(--white-background)]" />
-            <div className="flex flex-row items-center justify-between">
-                <span>
+            <div className="flex flex-row items-center justify-between gap-3">
+                <span className="text-[16px] max-[1280px]:text-[14px]">
                     <b>Volkswagen</b> - {t.footer.madeWith}{" "}
                     <Link href="https://www.caiothedev.com" target="_blank" className="hover:opacity-75 transition-fast">
                         <b>caiothedev</b>
