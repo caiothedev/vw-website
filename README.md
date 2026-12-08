@@ -71,6 +71,18 @@ Seeded users (development only): `admin@vwwebsite.dev` / `Admin1234`, `staff@vww
 
 The proxy (`src/proxy.ts`, formerly middleware) only performs a pre-check: it requires the session cookie on `/home`, `/staff`, `/api/me`, `/api/configurations` and `/api/staff/*`. The actual session and role checks run on the server, through `requireAuth` and `requireRole` in API routes and the `/home` and `/staff` layouts. Every state-changing request (`POST`, `PUT`, `PATCH`, `DELETE`) to `/api` needs the `x-csrf-token` header. On the client, use the `api` helper from `src/_lib/utils/apiClient.ts`, which sends the token automatically.
 
+### Database and migration
+
+The migration history was consolidated into a single migration, `prisma/migrations/20260402140210_init/migration.sql`, which creates the full schema (users, sessions, cars, dealers, leads, offers and finance requests). On a fresh database, `npm run db:migrate` (dev) or `npm run db:deploy` (production) applies only that one.
+
+If your local database was created with the old migrations (e.g. `add_offers`), Prisma will report a drift in the history. In development, recreate the database with `npx prisma migrate reset` (drops the data and runs the seed again).
+
+To change the schema, edit `prisma/schema.prisma` and run `npm run db:migrate -- --name <description>`: the new migration is added next to `init`.
+
+### Deploy
+
+On Vercel, the `vercel-build` script replaces `build`: it generates the Prisma Client, applies pending migrations (`prisma migrate deploy`) and runs `next build`. Migrations are only applied when `VERCEL_ENV=production`, so preview deploys never touch the production database. On another provider, set `MIGRATE_ON_BUILD=true` and use `npm run vercel-build`, or run `npm run db:deploy` before the build.
+
 ### CI
 
 The `.github/workflows/ci.yml` workflow runs lint, typecheck and tests on every push to `main` and on every pull request.
@@ -86,5 +98,5 @@ npm run test:coverage   # with coverage
 
 Current coverage: API response helpers, authentication utilities, validation schemas (Zod) for cars and auth, suspicious activity detection, and the rate limiting system (limits, tiered blocking, and headers).
 
-by caiothedev<br/>
+by caiothedev<br />
 #volkswagen #nextjs #typescript #prisma #website

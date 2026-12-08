@@ -1,4 +1,7 @@
 -- CreateEnum
+CREATE TYPE "FinanceStatus" AS ENUM ('EM_ANALISE', 'APROVADO', 'REPROVADO', 'EM_ANDAMENTO', 'CONCLUIDO');
+
+-- CreateEnum
 CREATE TYPE "Role" AS ENUM ('USER', 'STAFF', 'ADMIN');
 
 -- CreateEnum
@@ -9,6 +12,12 @@ CREATE TYPE "TransmissionType" AS ENUM ('MANUAL', 'AUTOMATIC', 'CVT');
 
 -- CreateEnum
 CREATE TYPE "LeadStatus" AS ENUM ('PENDING', 'CONTACTED', 'CONVERTED', 'LOST');
+
+-- CreateEnum
+CREATE TYPE "OfferCategory" AS ENUM ('hatch', 'suv', 'sedan', 'picape');
+
+-- CreateEnum
+CREATE TYPE "OfferType" AS ENUM ('novo', 'seminovo');
 
 -- CreateTable
 CREATE TABLE "sessions" (
@@ -203,6 +212,51 @@ CREATE TABLE "leads" (
     CONSTRAINT "leads_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "offers" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "subtitle" TEXT,
+    "category" "OfferCategory" NOT NULL,
+    "model" TEXT NOT NULL,
+    "type" "OfferType" NOT NULL,
+    "price" DECIMAL(12,2) NOT NULL,
+    "discount" DECIMAL(12,2),
+    "imageUrl" TEXT NOT NULL,
+    "active" BOOLEAN NOT NULL DEFAULT true,
+    "validUntil" TIMESTAMP(3),
+    "badge" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "offers_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "finance_requests" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT,
+    "carId" TEXT,
+    "analystId" TEXT,
+    "clientName" TEXT NOT NULL,
+    "clientEmail" TEXT NOT NULL,
+    "clientPhone" TEXT NOT NULL,
+    "carName" TEXT NOT NULL,
+    "carYear" INTEGER NOT NULL,
+    "vehiclePrice" DECIMAL(12,2) NOT NULL,
+    "downPayment" DECIMAL(12,2) NOT NULL,
+    "installments" INTEGER NOT NULL,
+    "monthlyRate" DECIMAL(5,2) NOT NULL,
+    "monthlyPayment" DECIMAL(12,2) NOT NULL,
+    "status" "FinanceStatus" NOT NULL DEFAULT 'EM_ANALISE',
+    "notes" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "finance_requests_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "sessions_token_key" ON "sessions"("token");
 
@@ -220,6 +274,9 @@ CREATE UNIQUE INDEX "cars_slug_key" ON "cars"("slug");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "technical_data_carId_key" ON "technical_data"("carId");
+
+-- CreateIndex
+CREATE INDEX "finance_requests_status_createdAt_idx" ON "finance_requests"("status", "createdAt");
 
 -- AddForeignKey
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -256,3 +313,12 @@ ALTER TABLE "leads" ADD CONSTRAINT "leads_carId_fkey" FOREIGN KEY ("carId") REFE
 
 -- AddForeignKey
 ALTER TABLE "leads" ADD CONSTRAINT "leads_dealerId_fkey" FOREIGN KEY ("dealerId") REFERENCES "dealers"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "finance_requests" ADD CONSTRAINT "finance_requests_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "finance_requests" ADD CONSTRAINT "finance_requests_analystId_fkey" FOREIGN KEY ("analystId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "finance_requests" ADD CONSTRAINT "finance_requests_carId_fkey" FOREIGN KEY ("carId") REFERENCES "cars"("id") ON DELETE SET NULL ON UPDATE CASCADE;

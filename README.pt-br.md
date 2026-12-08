@@ -85,6 +85,14 @@ O proxy (`src/proxy.ts`, antigo middleware) só faz um pré-filtro: exige o cook
 
 O workflow `.github/workflows/ci.yml` roda lint, typecheck, testes e `next build` em todo push para `main` e em todo pull request.
 
+### Banco de dados e migration
+
+O histórico de migrations foi consolidado em uma única migration, `prisma/migrations/20260402140210_init/migration.sql`, que cria o schema completo (usuários, sessões, carros, concessionárias, leads, ofertas e pedidos de financiamento). Em um banco novo, `npm run db:migrate` (dev) ou `npm run db:deploy` (produção) aplicam só ela.
+
+Se o seu banco local foi criado com as migrations antigas (por exemplo `add_offers`), o Prisma vai acusar divergência no histórico. Em desenvolvimento, recrie o banco com `npx prisma migrate reset` (apaga os dados e roda o seed de novo).
+
+Para mudar o schema, edite `prisma/schema.prisma` e rode `npm run db:migrate -- --name <descricao>`: a nova migration entra ao lado da `init`.
+
 ### Deploy e migrations
 
 Na Vercel, o script `vercel-build` substitui o `build`: gera o Prisma Client, aplica as migrations pendentes (`prisma migrate deploy`) e roda o `next build`. As migrations só são aplicadas quando `VERCEL_ENV=production`, para que deploys de preview não alterem o banco de produção. Em outro provedor, defina `MIGRATE_ON_BUILD=true` e use `npm run vercel-build`, ou rode `npm run db:deploy` antes do build.
@@ -100,5 +108,5 @@ npm run test:coverage   # com cobertura
 
 Cobertura atual: helpers de resposta da API, utilitários de autenticação, schemas de validação (Zod) de carros e auth, detecção de atividade suspeita e o sistema de rate limiting (limites, bloqueio escalonado e headers).
 
-by caiothedev<br/>
+by caiothedev<br />
 #volkswagen #nextjs #typescript #prisma #website
