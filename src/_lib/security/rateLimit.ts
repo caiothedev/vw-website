@@ -1,3 +1,13 @@
+/**
+ * Rate limiting em janela fixa.
+ *
+ * - Com `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` definidos, a
+ *   contagem fica no Redis da Upstash (via API REST, sem dependência extra) e
+ *   vale para todas as instâncias/funções serverless.
+ * - Sem essas variáveis, ou se o Redis falhar, cai para um contador em memória.
+ *   Ele só vale dentro de uma instância: em serverless cada instância tem a
+ *   própria contagem, então o limite real pode ser maior que o configurado.
+ */
 export type RateLimitType = "auth" | "api" | "general"
 
 export interface RateLimitResult {
@@ -72,7 +82,7 @@ function registerViolation(ip: string, now: number): void {
     }
 }
 
-export async function isRateLimited(ip: string, key: string, type: RateLimitType): Promise<RateLimitResult> {
+function memoryRateLimit(ip: string, key: string, type: RateLimitType): RateLimitResult {
     const now = Date.now()
     sweep(now)
 
@@ -103,6 +113,98 @@ export async function isRateLimited(ip: string, key: string, type: RateLimitType
     }
 
     return { limited: false, remaining: limit - entry.count, resetAt: entry.resetAt, limit }
+}
+
+// Backend Upstash (Redis via REST)
+
+type RedisConfig = { url: string; token: string }
+type PipelineResult = { result?: unknown; error?: string }[]
+
+const REDIS_TIMEOUT_MS = 1_500
+const KEY_PREFIX = "rl"
+
+function getRedisConfig(): RedisConfig | null {
+    const url = process.env.UPSTASH_REDIS_REST_URL
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN
+    if (!url || !token) return null
+    return { url: url.replace(/\/$/, ""), token }
+}
+
+async function pipeline(config: RedisConfig, commands: (string | number)[][]): Promise<PipelineResult> {
+    const res = await fetch(`${config.url}/pipeline`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(commands),
+        signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+        cache: "no-store",
+    })
+    if (!res.ok) throw new Error(`Upstash respondeu ${res.status}`)
+    const data = (await res.json()) as PipelineResult
+    const failed = data.find(r => r.error)
+    if (failed) throw new Error(`Upstash: ${failed.error}`)
+    return data
+}
+
+async function redisRateLimit(config: RedisConfig, ip: string, key: string, type: RateLimitType): Promise<RateLimitResult> {
+    const now = Date.now()
+    const limit = CONFIG.MAX_REQUESTS[type]
+    const counterKey = `${KEY_PREFIX}:${type}:${key}`
+    const blockKey = `${KEY_PREFIX}:block:${ip}`
+
+    const [block, count, , ttl] = await pipeline(config, [
+        ["PTTL", blockKey],
+        ["INCR", counterKey],
+        ["PEXPIRE", counterKey, CONFIG.WINDOW_MS, "NX"],
+        ["PTTL", counterKey],
+    ])
+
+    const blockTtl = Number(block.result)
+    if (blockTtl > 0) {
+        return { limited: true, remaining: 0, resetAt: now + blockTtl, limit }
+    }
+
+    const current = Number(count.result)
+    const windowTtl = Number(ttl.result)
+    const resetAt = now + (windowTtl > 0 ? windowTtl : CONFIG.WINDOW_MS)
+
+    if (current > limit) {
+        const violationKey = `${KEY_PREFIX}:violations:${ip}`
+        const [violations] = await pipeline(config, [
+            ["INCR", violationKey],
+            ["PEXPIRE", violationKey, CONFIG.VIOLATION_RESET_MS, "NX"],
+        ])
+        if (Number(violations.result) >= CONFIG.MAX_VIOLATIONS) {
+            await pipeline(config, [["SET", blockKey, "1", "PX", CONFIG.BLOCK_DURATION_MS]])
+            return { limited: true, remaining: 0, resetAt: now + CONFIG.BLOCK_DURATION_MS, limit }
+        }
+        return { limited: true, remaining: 0, resetAt, limit }
+    }
+
+    return { limited: false, remaining: limit - current, resetAt, limit }
+}
+
+let lastRedisErrorLog = 0
+
+export async function isRateLimited(ip: string, key: string, type: RateLimitType): Promise<RateLimitResult> {
+    const config = getRedisConfig()
+    if (!config) return memoryRateLimit(ip, key, type)
+
+    try {
+        return await redisRateLimit(config, ip, key, type)
+    } catch (err) {
+        // Falha no Redis não pode derrubar o site: usa a memória e loga no máximo 1x/min.
+        const now = Date.now()
+        if (now - lastRedisErrorLog > 60_000) {
+            lastRedisErrorLog = now
+            console.error("[rateLimit] Upstash indisponível, usando memória:", err)
+        }
+        return memoryRateLimit(ip, key, type)
+    }
+}
+
+/** Indica se o rate limit está compartilhado entre instâncias (Upstash). */
+export function isDistributedRateLimit(): boolean {
+    return getRedisConfig() !== null
 }
 
 /** Headers padrão `X-RateLimit-*` (+ `Retry-After` quando bloqueado). */

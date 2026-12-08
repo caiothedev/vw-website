@@ -38,6 +38,8 @@ model User {
     passwordResets   PasswordReset[]
     savedConfigs     SavedConfiguration[]
     leads            Lead[]
+    financeRequests  FinanceRequest[] @relation("FinanceClient")
+    analyzedFinance  FinanceRequest[] @relation("FinanceAnalyst")
 
     @@map("users")
 }
@@ -99,6 +101,7 @@ model Car {
     technicalData    TechnicalData?
     savedConfigs     SavedConfiguration[]
     leads            Lead[]
+    financeRequests  FinanceRequest[]
 
     @@map("cars")
 }
@@ -243,6 +246,42 @@ model Offer {
     updatedAt  DateTime @updatedAt
 
     @@map("offers")
+}
+
+model FinanceRequest {
+    id              String        @id @default(cuid())
+    userId          String?
+    carId           String?
+    analystId       String?
+    clientName      String
+    clientEmail     String
+    clientPhone     String
+    carName         String
+    carYear         Int
+    vehiclePrice    Decimal       @db.Decimal(12, 2)
+    downPayment     Decimal       @db.Decimal(12, 2)
+    installments    Int
+    monthlyRate     Decimal       @db.Decimal(5, 2)
+    monthlyPayment  Decimal       @db.Decimal(12, 2)
+    status          FinanceStatus @default(EM_ANALISE)
+    notes           String?
+    createdAt       DateTime      @default(now())
+    updatedAt       DateTime      @updatedAt
+
+    user            User?   @relation("FinanceClient", fields: [userId], references: [id], onDelete: SetNull)
+    analyst         User?   @relation("FinanceAnalyst", fields: [analystId], references: [id], onDelete: SetNull)
+    car             Car?    @relation(fields: [carId], references: [id], onDelete: SetNull)
+
+    @@index([status, createdAt])
+    @@map("finance_requests")
+}
+
+enum FinanceStatus {
+    EM_ANALISE
+    APROVADO
+    REPROVADO
+    EM_ANDAMENTO
+    CONCLUIDO
 }
 
 enum Role {

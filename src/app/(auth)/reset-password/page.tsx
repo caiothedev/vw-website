@@ -4,6 +4,10 @@ import Link from "next/link"
 import { Suspense, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import ShowPassword from "@/_components/ui/ShowPassword"
+import { FormAlert, FieldError } from "@/_components/ui/FormAlert"
+import { api } from "@/_lib/utils/apiClient"
+
+type FieldErrors = Partial<Record<"password" | "confirmPassword", string>>
 
 function ResetPasswordForm() {
     const router = useRouter()
@@ -13,7 +17,39 @@ function ResetPasswordForm() {
     const [showPassword, setShowPassword] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [done, setDone] = useState(false)
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+    const [done, setDone] = useState<string | null>(null)
+
+    async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+        e.preventDefault()
+        setError(null)
+        setFieldErrors({})
+
+        const form = e.currentTarget
+        const password = (form.elements.namedItem("password") as HTMLInputElement).value
+        const confirmPassword = (form.elements.namedItem("confirmPassword") as HTMLInputElement).value
+
+        if (password !== confirmPassword) {
+            setFieldErrors({ confirmPassword: "As senhas não conferem." })
+            return
+        }
+
+        setIsLoading(true)
+        const res = await api.post("/api/auth/reset-password", { token, password, confirmPassword })
+        setIsLoading(false)
+
+        if (!res.ok) {
+            if (res.fields?.password || res.fields?.confirmPassword) {
+                setFieldErrors(res.fields as FieldErrors)
+            } else {
+                setError(res.error ?? "Não foi possível redefinir a senha.")
+            }
+            return
+        }
+
+        setDone(res.message ?? "Senha alterada com sucesso.")
+        setTimeout(() => router.push("/login?reset=1"), 1500)
+    }
 
     if (!token) {
         return (
@@ -24,11 +60,16 @@ function ResetPasswordForm() {
     }
 
     return (
-        <form className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+            <FormAlert type="error" message={error} />
+            <FormAlert type="success" message={done} />
             <div className="relative">
                 <input
                     name="password"
                     type={showPassword ? "text" : "password"}
+                    required
+                    aria-invalid={fieldErrors.password ? true : undefined}
+                    aria-describedby={fieldErrors.password ? "reset-password-error" : undefined}
                     placeholder="Nova senha"
                     autoComplete="new-password"
                     minLength={8}
@@ -37,18 +78,23 @@ function ResetPasswordForm() {
                 />
                 <ShowPassword show={showPassword} setShow={setShowPassword} />
             </div>
+            <FieldError id="reset-password-error" message={fieldErrors.password} />
             <input
                 name="confirmPassword"
                 type={showPassword ? "text" : "password"}
+                required
+                aria-invalid={fieldErrors.confirmPassword ? true : undefined}
+                aria-describedby={fieldErrors.confirmPassword ? "reset-confirm-error" : undefined}
                 placeholder="Confirme a nova senha"
                 autoComplete="new-password"
                 minLength={8}
                 maxLength={128}
                 className="w-full px-3 py-2 rounded-lg hover:bg-[var(--white-border)]/10 outline-none border-2 border-[var(--white-border)] focus:border-[var(--white-border-hover)] transition-normal"
             />
+            <FieldError id="reset-confirm-error" message={fieldErrors.confirmPassword} />
             <button
                 type="submit"
-                disabled={isLoading || done}
+                disabled={isLoading || Boolean(done)}
                 className="w-full py-3 rounded-xl bg-[var(--dark-blue)] hover:bg-[var(--medium-blue)] text-[var(--white-text)] font-semibold transition-normal active:scale-95 cursor-pointer disabled:opacity-60"
             >
                 {isLoading ? "Salvando" : "Redefinir senha"}

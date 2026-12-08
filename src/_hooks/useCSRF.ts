@@ -1,7 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
-
 let cachedToken: string | null = null
 
 export async function getCSRFToken(): Promise<string> {

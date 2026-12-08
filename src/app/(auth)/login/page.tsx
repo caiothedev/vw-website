@@ -7,6 +7,7 @@ import { useAuth } from "@/_lib/contexts/AuthContext"
 import { useLanguage } from "@/_lib/contexts/LanguageContext"
 import { getCSRFToken } from "@/_hooks/useCSRF"
 import ShowPassword from "@/_components/ui/ShowPassword"
+import { FormAlert, FieldError } from "@/_components/ui/FormAlert"
 
 type FieldErrors = Partial<Record<"email" | "password", string>>
 
@@ -18,6 +19,12 @@ function LoginForm() {
 
     const rawNext = searchParams.get("next")
     const nextPath = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/home"
+
+    const successMessage = searchParams.get("registered")
+        ? "Conta criada com sucesso. Faça login para continuar."
+        : searchParams.get("reset")
+            ? "Senha redefinida. Entre com a nova senha."
+            : null
 
     const [showPassword, setShowPassword] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
@@ -84,18 +91,28 @@ function LoginForm() {
                         {t.auth.login.caption}
                     </h2>
                 </div>
+                <FormAlert type="error" message={globalError} />
+                {!globalError && <FormAlert type="success" message={successMessage} />}
                 <div className="flex flex-col gap-4">
                     <input
                         name="email"
                         type="email"
+                        autoComplete="email"
+                        required
                         aria-invalid={fieldErrors.email ? true : undefined}
+                        aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
                         placeholder={t.auth.login.inputs.email}
                         className="w-full px-3 py-2 rounded-lg hover:bg-[var(--white-border)]/10 outline-none border-2 border-[var(--white-border)] focus:border-[var(--white-border-hover)] transition-normal"
                     />
+                    <FieldError id="login-email-error" message={fieldErrors.email} />
                     <div className="relative">
                         <input
                             name="password"
                             type={showPassword ? "text" : "password"}
+                            autoComplete="current-password"
+                            required
+                            aria-invalid={fieldErrors.password ? true : undefined}
+                            aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
                             placeholder={t.auth.login.inputs.password}
                             className="w-full px-3 py-2 rounded-lg hover:bg-[var(--white-border)]/10 outline-none border-2 border-[var(--white-border)] focus:border-[var(--white-border-hover)] transition-normal"
                             minLength={8}
@@ -103,10 +120,11 @@ function LoginForm() {
                         />
                         <ShowPassword show={showPassword} setShow={setShowPassword} />
                     </div>
+                    <FieldError id="login-password-error" message={fieldErrors.password} />
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full py-3 rounded-xl bg-[var(--dark-blue)] hover:bg-[var(--medium-blue)] text-[var(--white-text)] font-semibold transition-normal active:scale-95 cursor-pointer"
+                        className="w-full py-3 rounded-xl bg-[var(--dark-blue)] hover:bg-[var(--medium-blue)] text-[var(--white-text)] font-semibold transition-normal active:scale-95 disabled:opacity-60 cursor-pointer"
                     >
                         {t.auth.login.button[isLoading ? "loading" : "login"]}
                     </button>

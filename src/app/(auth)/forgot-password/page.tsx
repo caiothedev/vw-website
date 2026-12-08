@@ -4,11 +4,12 @@ import Link from "next/link"
 import { useState } from "react"
 import { useLanguage } from "@/_lib/contexts/LanguageContext"
 import { getCSRFToken } from "@/_hooks/useCSRF"
+import { FormAlert } from "@/_components/ui/FormAlert"
 
 export default function ForgotPassword() {
     const { t } = useLanguage()
     const [isLoading, setIsLoading] = useState(false)
-    const [sent, setSent] = useState(false)
+    const [sent, setSent] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -45,7 +46,7 @@ export default function ForgotPassword() {
                 return
             }
  
-            setSent(true)
+            setSent(json.message ?? "Se o e-mail estiver cadastrado, você receberá um link de recuperação em breve.")
         } catch {
             setError("Erro de conexão. Tente novamente.")
         } finally {
@@ -64,18 +65,22 @@ export default function ForgotPassword() {
                         {t.auth.forgotPassword.caption}
                     </h2>
                 </div>
-                <div>
+                <FormAlert type="error" message={error} />
+                <FormAlert type="success" message={sent} />
+                <div className="flex flex-col gap-4">
                     <input
                         name="email"
                         type="email"
                         autoComplete="email"
+                        required
+                        aria-invalid={error ? true : undefined}
                         placeholder="seu@email.com"
                         className="w-full px-3 py-2 rounded-lg hover:bg-[var(--white-border)]/10 outline-none border-2 border-[var(--white-border)] focus:border-[var(--white-border-hover)] transition-normal"
                     />
                     <button
                         type="submit"
-                        disabled={isLoading}
-                        className="w-full py-3 rounded-xl bg-[var(--dark-blue)] hover:bg-[var(--medium-blue)] text-[var(--white-text)] font-semibold transition-normal active:scale-95 cursor-pointer"
+                        disabled={isLoading || Boolean(sent)}
+                        className="w-full py-3 rounded-xl bg-[var(--dark-blue)] hover:bg-[var(--medium-blue)] text-[var(--white-text)] font-semibold transition-normal active:scale-95 disabled:opacity-60 cursor-pointer"
                     >
                         {t.auth.forgotPassword.button[isLoading ? "loading" : "forgotPassword"]}
                     </button>

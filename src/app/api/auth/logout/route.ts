@@ -1,10 +1,9 @@
-import { NextRequest } from "next/server"
 import { cookies } from "next/headers"
 import { prisma } from "@/_lib/prisma"
 import { SESSION_COOKIE } from "@/_lib/utils/session"
 import { ok, handleRoute } from "@/_lib/utils/apiResponse"
 
-export async function POST(req: NextRequest) {
+export async function POST() {
     return handleRoute(async () => {
         const cookieStore = await cookies()
         const token = cookieStore.get(SESSION_COOKIE)?.value

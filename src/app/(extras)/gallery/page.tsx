@@ -101,13 +101,20 @@ export default function Gallery() {
                         onClick={close}
                     >
                         <button onClick={close} aria-label="Fechar" className="absolute top-4 right-4 p-2 rounded-full text-[var(--white-text)] hover:bg-[var(--white-text)]/15 transition-normal cursor-pointer">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M18 6 6 18" />
+                                <path d="m6 6 12 12" />
+                            </svg>
                         </button>
                         <button onClick={(e) => { e.stopPropagation(); prev() }} aria-label="Foto anterior" className="absolute left-2 md:left-6 p-2 rounded-full text-[var(--white-text)] hover:bg-[var(--white-text)]/15 transition-normal cursor-pointer">
-                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="m15 18-6-6 6-6" />
+                            </svg>
                         </button>
                         <button onClick={(e) => { e.stopPropagation(); next() }} aria-label="Próxima foto" className="absolute right-2 md:right-6 p-2 rounded-full text-[var(--white-text)] hover:bg-[var(--white-text)]/15 transition-normal cursor-pointer">
-                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="m9 18 6-6-6-6" />
+                            </svg>
                         </button>
                         <motion.figure
                             key={current.file}

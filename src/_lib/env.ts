@@ -4,10 +4,11 @@ import { z } from "zod"
 export const env = createEnv({
     server: {
         DATABASE_URL: z.string().min(16).url(),
-        NEXTAUTH_SECRET: z.string().min(32),
+        NEXTAUTH_SECRET: z.string().min(32).optional(),
         NEXTAUTH_URL: z.string().min(8).url(),
         NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-        REDIS_URL: z.string().url().optional(),
+        UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+        UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
         RESEND_API_KEY: z.string().optional(),
         EMAIL_FROM: z.string().email().optional(),
         SENTRY_DSN: z.string().url().optional(),
@@ -23,7 +24,8 @@ export const env = createEnv({
         NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
         NEXTAUTH_URL: process.env.NEXTAUTH_URL,
         NODE_ENV: process.env.NODE_ENV,
-        REDIS_URL: process.env.REDIS_URL,
+        UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
+        UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
         RESEND_API_KEY: process.env.RESEND_API_KEY,
         EMAIL_FROM: process.env.EMAIL_FROM,
         SENTRY_DSN: process.env.SENTRY_DSN,

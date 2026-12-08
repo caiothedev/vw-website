@@ -1,128 +1,221 @@
 "use client"
 
-import { useState } from "react"
+import { Suspense, useEffect, useMemo, useState } from "react"
 import Image from "next/image"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { api, formatBRL } from "@/_lib/utils/apiClient"
+import {
+    CATEGORY_LABEL,
+    TYPE_LABEL,
+    type OfferCategory,
+    type OfferDTO,
+    type OfferType,
+} from "@/_lib/types/offers"
 
-type Offer = {
-    id: number
-    name: string
-    title: string
-    category: "hatch" | "suv" | "sedan"
+type Filters = {
+    category: OfferCategory | ""
     model: string
-    type: "novo" | "seminovo"
-    price: number
-    imageUrl: string
+    type: OfferType | ""
 }
 
-const offers: Offer[] = [
-    {
-        id: 1,
-        name: "Jetta",
-        title: "Jetta GLI + Entrada de até R$ 20.000,00",
-        category: "sedan",
-        model: "jetta",
-        type: "novo",
-        price: 145000,
-        imageUrl: "/assets/cars/jetta/offer.webp",
-    },
-    {
-        id: 2,
-        name: "Nivus",
-        title: "Nivus Highline + Bônus de até R$ 30.000",
-        category: "suv",
-        model: "nivus",
-        type: "novo",
-        price: 110000,
-        imageUrl: "/assets/cars/nivus/offer.webp",
-    },
-    {
-        id: 3,
-        name: "Polo",
-        title: "Polo TSI + Apatir de R$ 45.000,00",
-        category: "hatch",
-        model: "polo",
-        type: "seminovo",
-        price: 45000,
-        imageUrl: "/assets/cars/polo/offer.webp",
-    },
-]
+const FILTER_KEYS = ["category", "model", "type"] as const
 
-export default function Offers() {
-    const [category, setCategory] = useState<string | null>(null)
-    const [model, setModel] = useState<string | null>(null)
-    const [type, setType] = useState<string | null>(null)
+const selectClass =
+    "px-3 py-2 rounded-lg border-2 border-[var(--white-border)] focus:border-[var(--dark-blue)] outline-none bg-white cursor-pointer transition-normal"
 
-    const filteredOffers = offers.filter((offer) => {
-        return (
-            (!category || offer.category === category) &&
-            (!model || offer.model === model) &&
-            (!type || offer.type === type)
-        )
-    })
+function readFilters(params: URLSearchParams): Filters {
+    const category = params.get("category") ?? ""
+    const type = params.get("type") ?? ""
+    return {
+        category: Object.hasOwn(CATEGORY_LABEL, category) ? (category as OfferCategory) : "",
+        model: params.get("model") ?? "",
+        type: Object.hasOwn(TYPE_LABEL, type) ? (type as OfferType) : "",
+    }
+}
+
+function OffersContent() {
+    const router = useRouter()
+    const pathname = usePathname()
+    const searchParams = useSearchParams()
+    const filters = useMemo(() => readFilters(searchParams), [searchParams])
+
+    // Resultado da última consulta concluída; "carregando" = a chave atual ainda não chegou.
+    const [result, setResult] = useState<{ key: string; offers: OfferDTO[]; error: string | null } | null>(null)
+    // Os modelos do seletor vêm da lista completa, para não sumirem ao filtrar.
+    const [models, setModels] = useState<{ value: string; label: string }[]>([])
+
+    useEffect(() => {
+        api.get<OfferDTO[]>("/api/offers").then(res => {
+            if (!res.ok || !res.data) return
+            const unique = new Map(res.data.map(o => [o.model, o.name]))
+            setModels(
+                [...unique]
+                    .map(([value, label]) => ({ value, label }))
+                    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"))
+            )
+        })
+    }, [])
+
+    const queryString = useMemo(() => {
+        const params = new URLSearchParams()
+        for (const key of FILTER_KEYS) {
+            if (filters[key]) params.set(key, filters[key])
+        }
+        return params.toString()
+    }, [filters])
+
+    useEffect(() => {
+        let cancelled = false
+        api.get<OfferDTO[]>(`/api/offers${queryString ? `?${queryString}` : ""}`).then(res => {
+            if (cancelled) return
+            setResult({
+                key: queryString,
+                offers: res.ok && res.data ? res.data : [],
+                error: res.ok ? null : res.error ?? "Não foi possível carregar as ofertas.",
+            })
+        })
+        return () => { cancelled = true }
+    }, [queryString])
+
+    const isLoading = result?.key !== queryString
+    const offers = isLoading ? [] : result.offers
+    const error = isLoading ? null : result.error
+
+    function updateFilter(key: keyof Filters, value: string) {
+        const params = new URLSearchParams(searchParams)
+        if (value) params.set(key, value)
+        else params.delete(key)
+        const qs = params.toString()
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    }
+
+    const hasFilters = FILTER_KEYS.some(key => filters[key])
 
     return (
-        <div className="flex flex-col items-center justify-center gap-16 py-6 md:py-10 lg:py-15 xl:py-20 px-6 md:px-10 lg:px-15 xl:px-20">
-            <div id="header" className="w-full pt-8 sm:pt-10 md:pt-12 lg:pt-16">
-                <h1 className="text-2xl lg:text-3xl font-semibold vw-font">Encontre seu novo <span className="font-semibold">Volkswagen</span></h1>
-                <h3 className="text-xl vw-font">Oportunidades de ofertas especiais para você</h3>
-            </div>
-            <section id="offers" className="flex flex-col gap-6 w-full max-w-350">
-                <div className="flex flex-row gap-5 items-center justify-between">
-                    <div className="flex flex-row items-center gap-2 cursor-pointer">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>
-                        </svg>
-                        <span>Selecione a categoria</span>
-                    </div>
-                    <div className="flex flex-row items-center gap-2 cursor-pointer">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/><path d="M7 14h.01"/><path d="M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2"/><path d="M19 18v2"/>
-                        </svg>
-                        <span>Selecione o modelo</span>
-                    </div>
-                    <div className="flex flex-row items-center gap-2 cursor-pointer">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>
-                        </svg>
-                        <span>Selecione o tipo de compra</span>
-                    </div>
-                </div>
-                <div className="grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredOffers.length > 0 ? (
-                        filteredOffers.map((offer) => (
-                            <div key={offer.id} className="border-2 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition">
-                                
+        <section id="offers" className="flex flex-col gap-6 w-full max-w-350">
+            <form
+                role="search"
+                aria-label="Filtrar ofertas"
+                onSubmit={e => e.preventDefault()}
+                className="flex flex-col sm:flex-row flex-wrap gap-3 sm:items-end"
+            >
+                <label className="flex flex-col gap-1 text-sm">
+                    Categoria
+                    <select
+                        value={filters.category}
+                        onChange={e => updateFilter("category", e.target.value)}
+                        className={selectClass}
+                    >
+                        <option value="">Todas</option>
+                        {Object.entries(CATEGORY_LABEL).map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                        ))}
+                    </select>
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                    Modelo
+                    <select
+                        value={filters.model}
+                        onChange={e => updateFilter("model", e.target.value)}
+                        className={selectClass}
+                    >
+                        <option value="">Todos</option>
+                        {models.map(m => (
+                            <option key={m.value} value={m.value}>{m.label}</option>
+                        ))}
+                    </select>
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                    Tipo de compra
+                    <select
+                        value={filters.type}
+                        onChange={e => updateFilter("type", e.target.value)}
+                        className={selectClass}
+                    >
+                        <option value="">Todos</option>
+                        {Object.entries(TYPE_LABEL).map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                        ))}
+                    </select>
+                </label>
+                {hasFilters && (
+                    <button
+                        type="button"
+                        onClick={() => router.replace(pathname, { scroll: false })}
+                        className="px-4 py-2 rounded-lg border-2 border-[var(--white-border)] hover:bg-[var(--white-border)]/10 text-sm cursor-pointer transition-normal"
+                    >
+                        Limpar filtros
+                    </button>
+                )}
+            </form>
+
+            <p aria-live="polite" className="text-sm text-[var(--black-text-hover)]">
+                {isLoading ? "Carregando ofertas…" : error ? "" : `${offers.length} oferta${offers.length === 1 ? "" : "s"} encontrada${offers.length === 1 ? "" : "s"}`}
+            </p>
+
+            {error && <p role="alert" className="text-red-600">{error}</p>}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy={isLoading}>
+                {isLoading
+                    ? Array.from({ length: 3 }).map((_, i) => (
+                        <div key={i} className="h-96 rounded-xl bg-[var(--white-border)]/20 animate-pulse" />
+                    ))
+                    : offers.map(offer => (
+                        <article key={offer.id} className="border-2 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition">
+                            <div className="relative">
                                 <Image
                                     src={offer.imageUrl}
-                                    alt={offer.name}
+                                    alt={`${offer.name}: ${offer.title}`}
                                     width={400}
                                     height={200}
                                     className="w-full h-70 object-cover"
                                 />
-
-                                <div className="p-4">
-                                    <h3 className="text-sm text-[var(--black-text-hover)] font-semibold vw-font">Modelo {offer.name}</h3>
-                                    <h2 className="text-xl font-semibold vw-font">{offer.title}</h2>
-                                    <p className="text-sm text-[var(--black-text-hover)] capitalize">
-                                        {offer.category} • {offer.type}
-                                    </p>
-
-                                    <p className="text-xl font-bold mt-1.5">
-                                        R$ {offer.price.toLocaleString("pt-BR")}
-                                    </p>
-
-                                    <button className="mt-2 w-full bg-[var(--dark-blue)] hover:bg-[var(--medium-blue)] text-white px-5 py-2 rounded-lg transition-normal cursor-pointer">
-                                        Ver oferta
-                                    </button>
-                                </div>
-
+                                {offer.badge && (
+                                    <span className="absolute top-3 left-3 text-xs px-2 py-1 rounded-full bg-[var(--dark-blue)] text-white font-medium">
+                                        {offer.badge}
+                                    </span>
+                                )}
                             </div>
-                        ))
-                    ) : (
-                        <p>Nenhuma oferta encontrada.</p>
-                    )}
-                </div>
-            </section>
+                            <div className="p-4">
+                                <h3 className="text-sm text-[var(--black-text-hover)] font-semibold vw-font">Modelo {offer.name}</h3>
+                                <h2 className="text-xl font-semibold vw-font">{offer.title}</h2>
+                                {offer.subtitle && <p className="text-sm mt-0.5">{offer.subtitle}</p>}
+                                <p className="text-sm text-[var(--black-text-hover)]">
+                                    {CATEGORY_LABEL[offer.category]} • {TYPE_LABEL[offer.type]}
+                                </p>
+                                <p className="text-xl font-bold mt-1.5">{formatBRL(offer.price)}</p>
+                                {offer.discount && Number(offer.discount) > 0 && (
+                                    <p className="text-sm text-green-700 font-medium">
+                                        Bônus de até {formatBRL(offer.discount)}
+                                    </p>
+                                )}
+                                {offer.validUntil && (
+                                    <p className="text-xs text-[var(--black-text-hover)] mt-1">
+                                        Válida até {new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(offer.validUntil))}
+                                    </p>
+                                )}
+                            </div>
+                        </article>
+                    ))}
+            </div>
+
+            {!isLoading && !error && offers.length === 0 && (
+                <p>Nenhuma oferta encontrada{hasFilters ? " para esses filtros" : ""}.</p>
+            )}
+        </section>
+    )
+}
+
+export default function Offers() {
+    return (
+        <div className="flex flex-col items-center justify-center gap-16 py-6 md:py-10 lg:py-15 xl:py-20 px-6 md:px-10 lg:px-15 xl:px-20">
+            <div id="header" className="w-full max-w-350 pt-8 sm:pt-10 md:pt-12 lg:pt-16">
+                <h1 className="text-2xl lg:text-3xl font-semibold vw-font">Encontre seu novo <span className="font-semibold">Volkswagen</span></h1>
+                <p className="text-xl vw-font">Oportunidades de ofertas especiais para você</p>
+            </div>
+            <Suspense fallback={<div className="min-h-96 w-full max-w-350" />}>
+                <OffersContent />
+            </Suspense>
             <section id="conditions" className="flex flex-col gap-3 max-w-350">
                 <h2 className="text-xl font-semibold vw-font">Condições</h2>
                 <p>

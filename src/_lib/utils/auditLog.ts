@@ -15,6 +15,7 @@ export type AuditAction =
     | "OFFER_UPDATED"
     | "OFFER_DELETED"
     | "ACCOUNT_DELETED"
+    | "FINANCE_UPDATED"
 
 export interface AuditEntry {
     actorId: string

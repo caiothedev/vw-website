@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server"
 import { prisma } from "@/_lib/prisma"
-import { verifyPassword, generateSecureToken, getSessionExpiry, buildSessionCookieOptions } from "@/_lib/utils/auth"
+import { verifyPassword, DUMMY_PASSWORD_HASH, generateSecureToken, getSessionExpiry, buildSessionCookieOptions } from "@/_lib/utils/auth"
 import { loginSchema } from "@/_lib/validations/auth"
 import { ok, unauthorized, handleRoute } from "@/_lib/utils/apiResponse"
 import { isRateLimited } from "@/_lib/security/rateLimit"
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
         const GENERIC_ERROR = "E-mail ou senha incorretos."
 
         if (!user || !user.passwordHash) {
-            await verifyPassword("dummy", "$2b$12$dummyhashfortimingattackprevention")
+            await verifyPassword(data.password, DUMMY_PASSWORD_HASH)
             return unauthorized(GENERIC_ERROR)
         }
 

@@ -9,7 +9,6 @@ export async function GET() {
         const now = new Date()
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
         const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-        const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0)
 
         const [
             totalUsers,
@@ -27,11 +26,11 @@ export async function GET() {
         ] = await Promise.all([
             prisma.user.count(),
             prisma.user.count({ where: { createdAt: { gte: startOfMonth } } }),
-            prisma.user.count({ where: { createdAt: { gte: startOfLastMonth, lte: endOfLastMonth } } }),
+            prisma.user.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }),
 
             prisma.lead.count(),
             prisma.lead.count({ where: { createdAt: { gte: startOfMonth } } }),
-            prisma.lead.count({ where: { createdAt: { gte: startOfLastMonth, lte: endOfLastMonth } } }),
+            prisma.lead.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }),
 
             prisma.lead.groupBy({
                 by: ["status"],

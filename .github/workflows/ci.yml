@@ -1,54 +1,100 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+    push:
+        branches: [main]
+    pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
-  checks:
-    name: Lint, typecheck e testes
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    checks:
+      name: Lint, typecheck e testes
+      runs-on: ubuntu-latest
+      timeout-minutes: 15
 
-    # Valores fictícios: o `prisma.config.ts` e o schema do @t3-oss/env exigem
-    # essas variáveis, mas nenhum passo do CI conecta ao banco (nem o build).
-    env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      NEXTAUTH_SECRET: ci-secret-with-at-least-32-characters
-      NEXTAUTH_URL: http://localhost:3000
-      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ci-placeholder-maps-key
+      # Valores fictícios: o `prisma.config.ts` e o schema do @t3-oss/env exigem
+      # essas variáveis, mas nenhum passo do CI conecta ao banco (nem o build).
+      env:
+        DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        NEXTAUTH_URL: http://localhost:3000
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ci-placeholder-maps-key
 
-    steps:
-      - uses: actions/checkout@v4
+      steps:
+        - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+        - uses: actions/setup-node@v4
+          with:
+            node-version: 22
+            cache: npm
 
-      - name: Instalar dependências
-        run: npm ci
+        - name: Instalar dependências
+          run: npm ci
 
-      - name: Gerar Prisma Client
-        run: npx prisma generate
+        - name: Gerar Prisma Client
+          run: npx prisma generate
 
-      - name: Lint
-        run: npm run lint
+        - name: Lint
+          run: npm run lint
 
-      - name: Typecheck
-        run: npm run typecheck
+        - name: Typecheck
+          run: npm run typecheck
 
-      - name: Testes
-        run: npm test
+        - name: Testes
+          run: npm test
 
-      # Sem banco no CI: páginas que consultam o Prisma em build (ex.: sitemap)
-      # caem no fallback e o build precisa passar mesmo assim.
-      - name: Build
-        run: npx next build
-        env:
-          NEXT_TELEMETRY_DISABLED: 1
+        # Sem banco no CI: páginas que consultam o Prisma em build (ex.: sitemap)
+        # caem no fallback e o build precisa passar mesmo assim.
+        - name: Build
+          run: npx next build
+          env:
+            NEXT_TELEMETRY_DISABLED: 1
+        # O Next ignora em silêncio um proxy fora de `src/`. Sem ele, CSRF,
+        # rate limit e headers de segurança deixam de existir em produção.
+        - name: Verificar proxy no build
+          run: node scripts/check-proxy-build.mjs
+
+    integration:
+      name: Testes de integração (PostgreSQL)
+      runs-on: ubuntu-latest
+      timeout-minutes: 15
+
+      services:
+        postgres:
+          image: postgres:16
+          env:
+            POSTGRES_USER: vw
+            POSTGRES_PASSWORD: vw
+            POSTGRES_DB: vw_test
+          ports:
+            - 5432:5432
+          options: >-
+            --health-cmd "pg_isready -U vw -d vw_test"
+            --health-interval 5s
+            --health-timeout 5s
+            --health-retries 10
+
+      env:
+        # O nome do banco precisa conter "test": a suíte trunca as tabelas.
+        DATABASE_URL: postgresql://vw:vw@localhost:5432/vw_test
+        NEXTAUTH_URL: http://localhost:3000
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ci-placeholder-maps-key
+
+      steps:
+        - uses: actions/checkout@v4
+
+        - uses: actions/setup-node@v4
+          with:
+            node-version: 22
+            cache: npm
+
+        - name: Instalar dependências
+          run: npm ci
+
+        - name: Aplicar migrations
+          run: npx prisma migrate deploy
+
+        - name: Testes de integração
+          run: npm run test:integration

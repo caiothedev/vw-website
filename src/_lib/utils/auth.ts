@@ -7,6 +7,13 @@ const RESET_TOKEN_EXPIRY_HOURS = 2
 const EMAIL_TOKEN_EXPIRY_HOURS = 24
 const SESSION_EXPIRY_DAYS = 30
 
+/**
+ * Hash bcrypt válido (custo 12) comparado quando o e-mail não existe, para que o
+ * login leve o mesmo tempo nos dois casos e não revele quais contas existem.
+ * Precisa ser um hash real: com um hash malformado o bcrypt retorna na hora.
+ */
+export const DUMMY_PASSWORD_HASH = "$2b$12$y1jYPyFsA4byijTyWLHmlucksqAiYoYX9GhXelK/qFLjV/h5XT0fq"
+
 export async function hashPassword(plain: string): Promise<string> {
     return bcrypt.hash(plain, SALT_ROUNDS)
 }

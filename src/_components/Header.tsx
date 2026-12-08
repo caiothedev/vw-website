@@ -45,7 +45,9 @@ export default function Header() {
             <div className="w-[25%] flex justify-start items-center">
                 <button onClick={() => setIsMenuOpen(true)} className="size-15 p-3 rounded-full cursor-pointer">
                     <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>
+                        <path d="M4 5h16" />
+                        <path d="M4 12h16" />
+                        <path d="M4 19h16" />
                     </svg>
                 </button>
             </div>
@@ -60,7 +62,8 @@ export default function Header() {
                 <div ref={profileContainerRef}>
                     <button onClick={() => setIsProfileModalOpen(prev => !prev)} className="group relative size-15 p-3 rounded-full cursor-pointer">
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>
+                            <circle cx="12" cy="8" r="5" />
+                            <path d="M20 21a8 8 0 0 0-16 0" />
                         </svg>
                         {!isLoading && user && (
                             <div className="absolute bg-[var(--dark-blue)] group-hover:bg-[var(--medium-blue)] p-1.5 rounded-full bottom-3.5 right-4 transition-normal" />
@@ -76,7 +79,8 @@ export default function Header() {
                         </svg>
                         <button onClick={() => setIsMenuOpen(false)} className="p-2 opacity-50 hover:opacity-100 transition-normal active:scale-95 rounded-full cursor-pointer">
                             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                                <path d="M18 6 6 18" />
+                                <path d="m6 6 12 12" />
                             </svg>
                         </button>
                     </div>

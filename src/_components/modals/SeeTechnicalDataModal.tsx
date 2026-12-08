@@ -71,7 +71,8 @@ export default function SeeTechnicalDataModal({
                     <h2 className="text-2xl font-semibold">{interpolate(t.setting.technicalDataTitle, { car: carName })}</h2>
                     <button onClick={onClose} aria-label={t.setting.close} className="opacity-50 hover:opacity-100 transition-normal active:scale-95 cursor-pointer">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                            <path d="M18 6 6 18" />
+                            <path d="m6 6 12 12" />
                         </svg>
                     </button>
                 </div>

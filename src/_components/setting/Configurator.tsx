@@ -257,11 +257,19 @@ export default function Configurator({ car }: { car: ConfiguratorCar }) {
                             {isInteriorView ?
                                 <>
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/><path d="M7 14h.01"/><path d="M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2"/><path d="M19 18v2"/>
+                                        <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" />
+                                        <path d="M7 14h.01" />
+                                        <path d="M17 14h.01" />
+                                        <rect width="18" height="8" x="3" y="10" rx="2" />
+                                        <path d="M5 18v2" />
+                                        <path d="M19 18v2" />
                                     </svg>
                                 </> : <>
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M5 18v2"/><path d="M19 18v2"/>
+                                        <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" />
+                                        <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z" />
+                                        <path d="M5 18v2" />
+                                        <path d="M19 18v2" />
                                     </svg>
                                 </>
                             }
@@ -451,10 +459,11 @@ function Section({ id, title, summary, open, onToggle, children }: SectionProps)
                 </div>
                 <div className="relative size-[22px]">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`absolute transition-normal ${open ? "opacity-0 rotate-90" : "opacity-100 rotate-0"}`}>
-                        <path d="M5 12h14"/><path d="M12 5v14"/>
+                        <path d="M5 12h14" />
+                        <path d="M12 5v14" />
                     </svg>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`absolute transition-normal ${open ? "opacity-100 rotate-0" : "opacity-0 rotate-90"}`}>
-                        <path d="M5 12h14"/>
+                        <path d="M5 12h14" />
                     </svg>
                 </div>
             </button>
@@ -496,7 +505,7 @@ function OptionRow({ selected, onSelect, title, description, price, includedLabe
             <span className="text-sm whitespace-nowrap opacity-80">{priceLabel(price, includedLabel)}</span>
             <div className={`relative size-[18px] shrink-0 ${multiple ? "" : "rounded-full"}`}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={`absolute transition-normal ${selected ? "opacity-100 scale-100" : "opacity-0 scale-50"}`}>
-                    <path d="M20 6 9 17l-5-5"/>
+                    <path d="M20 6 9 17l-5-5" />
                 </svg>
             </div>
         </button>

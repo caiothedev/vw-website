@@ -18,10 +18,11 @@ export default function FilterButton({
         >
             <div className={`relative size-[16px]`}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`absolute transition-normal ${active ? "opacity-0 rotate-45" : "opacity-100 rotate-0"}`}>
-                    <path d="M5 12h14"/><path d="M12 5v14"/>
+                    <path d="M5 12h14" />
+                    <path d="M12 5v14" />
                 </svg>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`absolute transition-normal ${active ? "opacity-100 rotate-0" : "opacity-0 rotate-45"}`}>
-                    <path d="M20 6 9 17l-5-5"/>
+                    <path d="M20 6 9 17l-5-5" />
                 </svg>
             </div>
 

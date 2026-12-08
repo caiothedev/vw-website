@@ -1,5 +1,6 @@
 import { PrismaClient, type Prisma } from "@prisma/client"
 import bcrypt from "bcryptjs"
+import { buildQuote } from "../src/_lib/finance"
 
 const prisma = new PrismaClient()
 
@@ -615,6 +616,7 @@ const offers: Prisma.OfferCreateInput[] = [
 async function main() {
     console.log("Limpando dados existentes...")
 
+    await prisma.financeRequest.deleteMany()
     await prisma.lead.deleteMany()
     await prisma.savedConfiguration.deleteMany()
     await prisma.technicalData.deleteMany()
@@ -730,8 +732,46 @@ async function main() {
         })
     }
 
+    console.log("Criando pedidos de financiamento...")
+
+    const staff = createdUsers.find((u) => u.role === "STAFF")!
+    const financeSeeds = [
+        { name: "João da Silva", email: "joao.silva@example.com", phone: "+55 11 99999-0001", carSlug: "jetta", downRatio: 0.25, term: 60 as const, status: "EM_ANALISE" as const, notes: null, analyzed: false },
+        { name: "Maria Oliveira", email: "maria.oliveira@example.com", phone: "+55 21 99888-7766", carSlug: "nivus", downRatio: 0.3, term: 48 as const, status: "APROVADO" as const, notes: "Renda comprovada. Aprovado pelo Banco VW.", analyzed: true },
+        { name: "Pedro Alves", email: "pedro.alves@example.com", phone: "+55 31 98765-4321", carSlug: "taos", downRatio: 0.2, term: 60 as const, status: "EM_ANDAMENTO" as const, notes: "Contrato assinado. Aguardando emplacamento.", analyzed: true },
+        { name: "Carla Souza", email: "carla.souza@example.com", phone: "+55 41 97654-3210", carSlug: "polo", downRatio: 0.2, term: 36 as const, status: "REPROVADO" as const, notes: "Score de crédito abaixo do mínimo exigido.", analyzed: true },
+        { name: "Roberto Lima", email: "roberto.lima@example.com", phone: "+55 51 96543-2109", carSlug: "amarok", downRatio: 0.4, term: 24 as const, status: "CONCLUIDO" as const, notes: "Veículo entregue.", analyzed: true },
+    ]
+
+    for (const f of financeSeeds) {
+        const car = createdCars.find((c) => c.slug === f.carSlug)
+        if (!car) continue
+        const price = Number(car.basePrice)
+        const { quote } = buildQuote(price, Math.ceil(price * f.downRatio), f.term)
+        if (!quote) continue
+
+        await prisma.financeRequest.create({
+            data: {
+                clientName: f.name,
+                clientEmail: f.email,
+                clientPhone: f.phone,
+                carId: car.id,
+                carName: car.name,
+                carYear: car.year,
+                vehiclePrice: quote.vehiclePrice,
+                downPayment: quote.downPayment,
+                installments: quote.installments,
+                monthlyRate: quote.monthlyRate,
+                monthlyPayment: quote.monthlyPayment,
+                status: f.status,
+                notes: f.notes,
+                analystId: f.analyzed ? staff.id : null,
+            },
+        })
+    }
+
     console.log("\n✅ Seed concluído.")
-    console.log(`   ${createdUsers.length} usuários, ${createdCars.length} modelos, ${createdDealers.length} concessionárias, ${offers.length} ofertas, ${leadSeeds.length} leads.`)
+    console.log(`   ${createdUsers.length} usuários, ${createdCars.length} modelos, ${createdDealers.length} concessionárias, ${offers.length} ofertas, ${leadSeeds.length} leads, ${financeSeeds.length} financiamentos.`)
     console.log("\n   Credenciais de acesso:")
     users.forEach((u) => console.log(`   ${u.role.padEnd(5)} → ${u.email} / ${u.password}`))
 }

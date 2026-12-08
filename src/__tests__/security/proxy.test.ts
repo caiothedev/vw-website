@@ -18,7 +18,7 @@ vi.mock("next/headers", () => ({
 // Evita a validação de variáveis de ambiente do @t3-oss/env ao importar o csrf.
 vi.mock("@/_lib/env", () => ({ env: { NODE_ENV: "test" } }))
 
-const { proxy } = await import("../../../proxy")
+const { proxy } = await import("@/proxy")
 
 const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 let ipCounter = 0
